@@ -38,6 +38,30 @@ class ProductController extends Controller
         return response()->json(['success' => true, 'product' => $product]);
     }
     
+    public function getAll()
+    {
+        $products = $this->getProducts();
+        usort($products, function($a, $b) {
+            return strtotime($b['datetime_submitted']) - strtotime($a['datetime_submitted']);
+        });
+        
+        $totalSum = array_sum(array_column($products, 'total_value'));
+        
+        return response()->json([
+            'products' => $products,
+            'total_sum' => $totalSum
+        ]);
+    }
+
+    private function getProducts()
+    {
+        if (Storage::exists($this->filePath)) {
+            $content = Storage::get($this->filePath);
+            return json_decode($content, true) ?: [];
+        }
+        return [];
+    }
+    
     private function saveProducts($products)
     {
         Storage::put($this->filePath, json_encode($products, JSON_PRETTY_PRINT));
