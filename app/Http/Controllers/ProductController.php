@@ -13,4 +13,33 @@ class ProductController extends Controller
         return view('products.index');
     }
     
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'product_name' => 'required|string|max:255',
+            'quantity' => 'required|integer|min:0',
+            'price' => 'required|numeric|min:0'
+        ]);
+        
+        $products = $this->getProducts();
+        
+        $product = [
+            'id' => uniqid(),
+            'product_name' => $validated['product_name'],
+            'quantity' => (int)$validated['quantity'],
+            'price' => (float)$validated['price'],
+            'datetime_submitted' => now()->toDateTimeString(),
+            'total_value' => (int)$validated['quantity'] * (float)$validated['price']
+        ];
+        
+        $products[] = $product;
+        $this->saveProducts($products);
+        
+        return response()->json(['success' => true, 'product' => $product]);
+    }
+    
+    private function saveProducts($products)
+    {
+        Storage::put($this->filePath, json_encode($products, JSON_PRETTY_PRINT));
+    }
 }
