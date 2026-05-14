@@ -62,6 +62,31 @@ class ProductController extends Controller
         return [];
     }
     
+    public function update(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'product_name' => 'required|string|max:255',
+            'quantity' => 'required|integer|min:0',
+            'price' => 'required|numeric|min:0'
+        ]);
+        
+        $products = $this->getProducts();
+        
+        foreach ($products as &$product) {
+            if ($product['id'] === $id) {
+                $product['product_name'] = $validated['product_name'];
+                $product['quantity'] = (int)$validated['quantity'];
+                $product['price'] = (float)$validated['price'];
+                $product['total_value'] = (int)$validated['quantity'] * (float)$validated['price'];
+                break;
+            }
+        }
+        
+        $this->saveProducts($products);
+        
+        return response()->json(['success' => true]);
+    }
+    
     private function saveProducts($products)
     {
         Storage::put($this->filePath, json_encode($products, JSON_PRETTY_PRINT));
